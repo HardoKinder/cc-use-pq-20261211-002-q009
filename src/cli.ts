@@ -7,6 +7,15 @@ import { followup, issueFollowup, verifyFollowup } from "./report/followup.js";
 
 import { saveSiteCheck, siteCheck, verifySiteCheck } from "./report/site-check.js";
 import { summary } from "./report/summary.js";
+import {
+  handoff,
+  handoffEvidence,
+  internalReview,
+  issueHandoff,
+  readHandoffPackage,
+  readRequest,
+  verifyHandoff,
+} from "./report/handoff.js";
 
 function flags(args: string[]) {
   if (args.length % 2 !== 0) {
@@ -63,6 +72,12 @@ async function main(args: string[]) {
         "spot-check": "--archive ARCHIVE --packet FILE --at MINUTE",
         followup: "--archive ARCHIVE --plan FILE",
         dossier: "--archive ARCHIVE --selection FILE",
+        handoff: "--archive ARCHIVE --grant FILE",
+        "issue-handoff": "--archive ARCHIVE --grant FILE --out ENVELOPE",
+        "verify-handoff": "--archive ARCHIVE --grant FILE --handoff ENVELOPE",
+        "handoff-evidence": "--archive ARCHIVE --grant FILE --handoff ENVELOPE --sources FILE --leg ID --item ID --from MILE --to MILE",
+        "handoff-read": "--handoff ENVELOPE --sources FILE --leg ID --item ID --from MILE --to MILE",
+        "internal-review": "--archive ARCHIVE --grant FILE --sources FILE",
       },
     }));
   }
@@ -116,6 +131,47 @@ async function main(args: string[]) {
       return result(() => verifyFollowup(archive, plan, output));
     }
     return result(() => followup(archive, plan));
+  }
+  if (name === "handoff-read" || name === "public-read" || name === "read-handoff") {
+    const envelope = path("handoff");
+    const sources = path("sources");
+    const request = readRequest({
+      leg: get("leg"), item: get("item"),
+      from: digit(get("from"), "read range start", 0),
+      to: digit(get("to"), "read range end"),
+    });
+    return result(() => readHandoffPackage(envelope, sources, request));
+  }
+  if (name === "handoff" || name === "release" || name === "grant" ||
+      name === "issue-handoff" || name === "issue-release" || name === "issue-grant" ||
+      name === "verify-handoff" || name === "verify-release" || name === "verify-grant" ||
+      name === "handoff-evidence" || name === "public-evidence" || name === "grant-evidence" ||
+      name === "internal-review") {
+    const archive = path("archive");
+    const grantFile = path("grant");
+    if (name === "verify-handoff" || name === "verify-release" || name === "verify-grant") {
+      const envelope = path("handoff");
+      return result(() => verifyHandoff(archive, grantFile, envelope));
+    }
+    if (name === "issue-handoff" || name === "issue-release" || name === "issue-grant") {
+      const output = path("out");
+      return result(() => issueHandoff(archive, grantFile, output));
+    }
+    if (name === "handoff-evidence" || name === "public-evidence" || name === "grant-evidence") {
+      const envelope = path("handoff");
+      const sources = path("sources");
+      const request = readRequest({
+        leg: get("leg"), item: get("item"),
+        from: digit(get("from"), "read range start", 0),
+        to: digit(get("to"), "read range end"),
+      });
+      return result(() => handoffEvidence(archive, grantFile, envelope, sources, request));
+    }
+    if (name === "internal-review") {
+      const sources = path("sources");
+      return result(() => internalReview(archive, grantFile, sources));
+    }
+    return result(() => handoff(archive, grantFile));
   }
   if (name === "show" || name === "evidence") {
     const archive = path("archive");

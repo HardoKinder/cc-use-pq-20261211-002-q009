@@ -10,6 +10,7 @@
     "build": "node node_modules/typescript/bin/tsc -p tsconfig.json",
     "test": "npm run build && node --test dist/tests/*.test.js",
     "acceptance": "npm run build && node dist/tests/accept.js",
+    "handoff-acceptance": "npm run build && node dist/tests/handoff-accept.js",
     "survey-stream": "node dist/src/cli.js"
   },
   "devDependencies": {
